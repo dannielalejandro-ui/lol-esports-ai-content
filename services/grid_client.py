@@ -76,20 +76,16 @@ class GridEsportsClient:
         """Fetch tournament metadata and teams for a given series id."""
         query = """
         query SeriesDetails($seriesId: ID!) {
-            allSeries(filter: { id: { equals: $seriesId } }) {
-                edges {
-                    node {
+            series(id: $seriesId) {
+                id
+                tournament {
+                    id
+                    name
+                }
+                teams {
+                    baseInfo {
                         id
-                        tournament {
-                            id
-                            name
-                        }
-                        teams {
-                            baseInfo {
-                                id
-                                name
-                            }
-                        }
+                        name
                     }
                 }
             }
@@ -127,11 +123,9 @@ class GridEsportsClient:
                             name
                             kills
                             deaths
-                            assists
                             killAssistsGiven
                             money
-                            goldEarned
-                            totalDamageDealtToChampions
+                            netWorth
                         }
                     }
                 }

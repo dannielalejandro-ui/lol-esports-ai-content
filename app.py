@@ -54,6 +54,20 @@ if generate_button:
                 series_state = client.fetch_series_state(series_id.strip())
                 player_stats_df = client.extract_player_stats(series_state)
 
+                # Annotate the winning team (from Series State) when available.
+                try:
+                    state_obj = GridEsportsClient._extract_series_state(series_state)
+                    winning_teams = [
+                        t.get("name")
+                        for t in state_obj.get("teams", [])
+                        if isinstance(t, dict) and t.get("won") is True
+                    ]
+                    if winning_teams and player_stats_df is not None and not player_stats_df.empty:
+                        player_stats_df = player_stats_df.copy()
+                        player_stats_df["won"] = player_stats_df["team"].isin(winning_teams)
+                except Exception:
+                    pass
+
             st.subheader("Estadísticas de jugadores")
             if player_stats_df is not None and not player_stats_df.empty:
                 st.dataframe(player_stats_df, use_container_width=True)
