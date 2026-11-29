@@ -273,3 +273,12 @@ class GridEsportsClient:
                     )
 
         return pd.DataFrame(rows, columns=columns)
+
+# Re-export analysis helpers for convenience.
+try:
+    from .content_service import calculate_match_highlights, generate_social_thread  # noqa: E402
+except ImportError:  # pragma: no cover
+    try:
+        from content_service import calculate_match_highlights, generate_social_thread  # noqa: E402
+    except ImportError:
+        pass
