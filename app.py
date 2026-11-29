@@ -70,7 +70,7 @@ if generate_button:
 
             st.subheader("Estadísticas de jugadores")
             if player_stats_df is not None and not player_stats_df.empty:
-                st.dataframe(player_stats_df, use_container_width=True)
+                st.dataframe(player_stats_df, width="stretch")
             else:
                 st.warning("No se encontraron estadísticas de jugadores.")
 
@@ -89,32 +89,33 @@ if generate_button:
 
             openai_api_key = get_config("OPENAI_API_KEY")
             openai_base_url = get_config("OPENAI_BASE_URL")
+
             if not openai_api_key:
-                st.error(
-                    "Falta OPENAI_API_KEY. Configúrala en .env o en los Secrets "
-                    "de Streamlit."
+                st.warning(
+                    "No se encontró OPENAI_API_KEY. Se omitió la generación del "
+                    "hilo. Agrega la clave en .env o en los Secrets de Streamlit "
+                    "para habilitarla."
                 )
-                st.stop()
-
-            llm_client = OpenAI(
-                api_key=openai_api_key,
-                base_url=openai_base_url or None,
-            )
-
-            with st.spinner("Generando hilo para redes sociales..."):
-                tweets = generate_social_thread(
-                    highlights, series_details, llm_client
+            else:
+                llm_client = OpenAI(
+                    api_key=openai_api_key,
+                    base_url=openai_base_url or None,
                 )
 
-            st.subheader("Hilo generado")
-            for index, tweet in enumerate(tweets, start=1):
-                with st.container():
-                    st.text_area(
-                        f"Tuit {index}",
-                        value=tweet,
-                        height=120,
-                        key=f"tweet_{index}",
+                with st.spinner("Generando hilo para redes sociales..."):
+                    tweets = generate_social_thread(
+                        highlights, series_details, llm_client
                     )
+
+                st.subheader("Hilo generado")
+                for index, tweet in enumerate(tweets, start=1):
+                    with st.container():
+                        st.text_area(
+                            f"Tuit {index}",
+                            value=tweet,
+                            height=120,
+                            key=f"tweet_{index}",
+                        )
         except Exception as exc:
             st.error(f"Ocurrió un error: {exc}")
 
