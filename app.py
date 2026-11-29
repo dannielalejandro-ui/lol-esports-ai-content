@@ -1,4 +1,12 @@
+import os
+
 import streamlit as st
+from dotenv import load_dotenv
+
+load_dotenv()
+
+from services.grid_client import GridEsportsClient
+from services.content_service import calculate_match_highlights, generate_social_thread
 
 DISCLAIMER = (
     "Este es un prototipo educativo y no comercial. Los datos son proporcionados "
@@ -9,6 +17,64 @@ DISCLAIMER = (
 st.set_page_config(page_title="LoL Esports AI Content", layout="wide")
 
 st.title("LoL Esports AI Content")
+st.caption("Genera contenido para redes sociales a partir de datos de GRID.")
+
+with st.sidebar:
+    st.header("Configuración")
+    series_id = st.text_input("Series ID", value="3018394")
+    generate_button = st.button("Generar Contenido")
+
+if generate_button:
+    if not series_id.strip():
+        st.error("Por favor, introduce un Series ID válido.")
+    else:
+        try:
+            with st.spinner("Extrayendo datos de GRID..."):
+                client = GridEsportsClient()
+                series_details = client.fetch_series_details(series_id.strip())
+                series_state = client.fetch_series_state(series_id.strip())
+                player_stats_df = client.extract_player_stats(series_state)
+
+            st.subheader("Estadísticas de jugadores")
+            if player_stats_df is not None and not player_stats_df.empty:
+                st.dataframe(player_stats_df, use_container_width=True)
+            else:
+                st.warning("No se encontraron estadísticas de jugadores.")
+
+            st.subheader("Metadatos de la serie")
+            st.json(series_details)
+
+            highlights = calculate_match_highlights(player_stats_df)
+            st.subheader("Highlights del partido")
+            st.json(highlights)
+
+            try:
+                from openai import OpenAI
+            except ImportError as exc:
+                st.error(f"No se pudo importar OpenAI: {exc}")
+                st.stop()
+
+            llm_client = OpenAI(
+                api_key=os.getenv("OPENAI_API_KEY"),
+                base_url=os.getenv("OPENAI_BASE_URL") or None,
+            )
+
+            with st.spinner("Generando hilo para redes sociales..."):
+                tweets = generate_social_thread(
+                    highlights, series_details, llm_client
+                )
+
+            st.subheader("Hilo generado")
+            for index, tweet in enumerate(tweets, start=1):
+                with st.container():
+                    st.text_area(
+                        f"Tuit {index}",
+                        value=tweet,
+                        height=120,
+                        key=f"tweet_{index}",
+                    )
+        except Exception as exc:
+            st.error(f"Ocurrió un error: {exc}")
 
 st.markdown(
     f"""
