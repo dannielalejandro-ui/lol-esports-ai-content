@@ -90,6 +90,11 @@ if generate_button:
             openai_api_key = get_config("OPENAI_API_KEY")
             openai_base_url = get_config("OPENAI_BASE_URL")
 
+            if not openai_base_url:
+                os.environ.pop("OPENAI_BASE_URL", None)
+            else:
+                os.environ["OPENAI_BASE_URL"] = openai_base_url
+
             if not openai_api_key:
                 st.warning(
                     "No se encontró OPENAI_API_KEY. Se omitió la generación del "
@@ -97,10 +102,10 @@ if generate_button:
                     "para habilitarla."
                 )
             else:
-                llm_client = OpenAI(
-                    api_key=openai_api_key,
-                    base_url=openai_base_url or None,
-                )
+                openai_kwargs = {"api_key": openai_api_key}
+                if openai_base_url:
+                    openai_kwargs["base_url"] = openai_base_url
+                llm_client = OpenAI(**openai_kwargs)
 
                 with st.spinner("Generando hilo para redes sociales..."):
                     tweets = generate_social_thread(
