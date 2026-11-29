@@ -169,6 +169,15 @@ class GridEsportsClient:
         if isinstance(data, dict):
             if "seriesState" in data and isinstance(data["seriesState"], dict):
                 return data["seriesState"]
+            # Handle double-nested wrappers (data.data.seriesState).
+            nested = data.get("data")
+            if isinstance(nested, dict):
+                if "seriesState" in nested and isinstance(
+                    nested["seriesState"], dict
+                ):
+                    return nested["seriesState"]
+                if "games" in nested or "teams" in nested:
+                    return nested
             if "games" in data or "teams" in data:
                 return data
 

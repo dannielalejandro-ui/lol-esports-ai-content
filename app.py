@@ -3,10 +3,21 @@ import os
 import streamlit as st
 from dotenv import load_dotenv
 
-load_dotenv()
+# Load .env from the project directory regardless of the current working dir.
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 from services.grid_client import GridEsportsClient
 from services.content_service import calculate_match_highlights, generate_social_thread
+
+
+def get_config(key: str) -> str | None:
+    """Read a value from Streamlit secrets first, then from environment."""
+    try:
+        if key in st.secrets:
+            return st.secrets[key]
+    except Exception:
+        pass
+    return os.getenv(key)
 
 DISCLAIMER = (
     "Este es un prototipo educativo y no comercial. Los datos son proporcionados "
@@ -29,8 +40,16 @@ if generate_button:
         st.error("Por favor, introduce un Series ID válido.")
     else:
         try:
+            grid_api_key = get_config("GRID_API_KEY")
+            if not grid_api_key:
+                st.error(
+                    "Falta GRID_API_KEY. Configúrala en .env o en los Secrets "
+                    "de Streamlit."
+                )
+                st.stop()
+
             with st.spinner("Extrayendo datos de GRID..."):
-                client = GridEsportsClient()
+                client = GridEsportsClient(api_key=grid_api_key)
                 series_details = client.fetch_series_details(series_id.strip())
                 series_state = client.fetch_series_state(series_id.strip())
                 player_stats_df = client.extract_player_stats(series_state)
@@ -54,9 +73,18 @@ if generate_button:
                 st.error(f"No se pudo importar OpenAI: {exc}")
                 st.stop()
 
+            openai_api_key = get_config("OPENAI_API_KEY")
+            openai_base_url = get_config("OPENAI_BASE_URL")
+            if not openai_api_key:
+                st.error(
+                    "Falta OPENAI_API_KEY. Configúrala en .env o en los Secrets "
+                    "de Streamlit."
+                )
+                st.stop()
+
             llm_client = OpenAI(
-                api_key=os.getenv("OPENAI_API_KEY"),
-                base_url=os.getenv("OPENAI_BASE_URL") or None,
+                api_key=openai_api_key,
+                base_url=openai_base_url or None,
             )
 
             with st.spinner("Generando hilo para redes sociales..."):
